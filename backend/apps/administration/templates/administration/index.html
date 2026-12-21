@@ -1,0 +1,17 @@
+{% extends "administration/base.html" %}
+{% block title %}Administration Dashboard{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h3">Administration dashboard</h1>
+    {% if web_account.role == 'ADMIN' %}
+    <p>Signed in as administrator with MFA verified.</p>
+    <a class="btn btn-primary" href="{% url 'administration:user_list' %}">Manage users</a>
+    <a class="btn btn-outline-primary" href="{% url 'administration:external_borrower_new' %}">Create external borrower</a>
+    {% else %}
+    <p>Signed in as department staff.</p>
+    <a class="btn btn-primary" href="{% url 'administration:external_borrower_new' %}">Create external borrower</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "administration/base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Users</h1>
+  <a class="btn btn-primary" href="{% url 'administration:user_new' %}">Create user</a>
+</div>
+<table class="table table-striped bg-white">
+  <thead><tr><th>Username</th><th>Full name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {% for account in accounts %}
+    <tr>
+      <td>{{ account.username }}</td>
+      <td>{{ account.full_name }}</td>
+      <td>{{ account.role }}</td>
+      <td>{% if account.is_active %}Active{% else %}Deactivated{% endif %}</td>
+      <td><a href="{% url 'administration:user_detail' account.id %}">Manage</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="text-muted">No accounts found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

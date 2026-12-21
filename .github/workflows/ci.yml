@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-sqlite:
+    name: Backend (SQLite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DJANGO_SECRET_KEY: ci-test-only-not-a-production-secret
+      MFA_ENCRYPTION_KEY: ci-test-only-mfa-encryption-key-32-bytes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.5"
+          cache: pip
+          cache-dependency-path: backend/requirements/test.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements/test.txt
+      - name: Django system check
+        run: python manage.py check
+      - name: Migration drift check
+        run: python -m compileall -q config apps && python manage.py makemigrations --check --dry-run
+      - name: Test (SQLite in-memory)
+        run: python manage.py test --verbosity 2
+
+  backend-postgres:
+    name: Backend (PostgreSQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DJANGO_SECRET_KEY: ci-test-only-not-a-production-secret
+      MFA_ENCRYPTION_KEY: ci-test-only-mfa-encryption-key-32-bytes
+      DJANGO_TEST_DB: postgresql
+      DB_NAME: borrowing_ci
+      DB_USER: borrowing_ci
+      DB_PASSWORD: borrowing_ci
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      TEST_DB_NAME: test_borrowing
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: borrowing_ci
+          POSTGRES_USER: borrowing_ci
+          POSTGRES_PASSWORD: borrowing_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U borrowing_ci -d borrowing_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.5"
+          cache: pip
+          cache-dependency-path: backend/requirements/test.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements/test.txt
+      - name: Django system check
+        run: python manage.py check --database default
+      - name: Migration apply and drift check
+        run: python manage.py migrate --noinput && python manage.py migrate --check
+      - name: Test (PostgreSQL)
+        run: python manage.py test --verbosity 2
+
+  android:
+    name: Android (build and unit tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK 36 packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build, unit tests, and instrumentation-test compilation
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestJavaWithJavac --no-daemon
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: android/app/build/reports/tests/
+          if-no-files-found: ignore

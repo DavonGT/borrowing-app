@@ -1,0 +1,18 @@
+{% extends "administration/base.html" %}
+{% block title %}New external borrower{% endblock %}
+{% block content %}
+<div class="card shadow-sm"><div class="card-body">
+  <h1 class="h4 mb-3">Create external borrower account</h1>
+  <p class="small text-muted">Enrollment grants borrower access only; no operational authority is granted.</p>
+  <form method="post" action="{% url 'administration:external_borrower_new' %}" autocomplete="off">
+    {% csrf_token %}
+    <div class="mb-3"><label class="form-label" for="username">Username</label>
+      <input class="form-control" id="username" name="username" value="{{ values.username }}" required></div>
+    <div class="mb-3"><label class="form-label" for="full_name">Full name</label>
+      <input class="form-control" id="full_name" name="full_name" value="{{ values.full_name }}" required></div>
+    <div class="mb-3"><label class="form-label" for="email">Email (optional)</label>
+      <input class="form-control" id="email" name="email" type="email" value="{{ values.email }}"></div>
+    <button class="btn btn-primary" type="submit">Create external borrower</button>
+  </form>
+</div></div>
+{% endblock %}

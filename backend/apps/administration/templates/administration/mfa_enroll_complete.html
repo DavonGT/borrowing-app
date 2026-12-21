@@ -1,0 +1,14 @@
+{% extends "administration/base.html" %}
+{% block title %}Enrollment complete{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h4">MFA enrolled</h1>
+    <p>Save these single-use recovery codes now. They are displayed once and cannot be retrieved again.</p>
+    <ul class="list-group mb-3">
+      {% for code in recovery_codes %}<li class="list-group-item font-monospace">{{ code }}</li>{% endfor %}
+    </ul>
+    <a class="btn btn-primary" href="{% url 'administration:index' %}">Continue to dashboard</a>
+  </div>
+</div>
+{% endblock %}

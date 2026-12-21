@@ -1,0 +1,24 @@
+{% extends "administration/base.html" %}
+{% block title %}Create user{% endblock %}
+{% block content %}
+<div class="card shadow-sm"><div class="card-body">
+  <h1 class="h4 mb-3">Create user</h1>
+  <p class="small text-muted">The account receives no password directly; generate a single-use reset token after creation.</p>
+  <form method="post" action="{% url 'administration:user_new' %}" autocomplete="off">
+    {% csrf_token %}
+    <div class="mb-3"><label class="form-label" for="username">Username</label>
+      <input class="form-control" id="username" name="username" value="{{ values.username }}" required></div>
+    <div class="mb-3"><label class="form-label" for="full_name">Full name</label>
+      <input class="form-control" id="full_name" name="full_name" value="{{ values.full_name }}" required></div>
+    <div class="mb-3"><label class="form-label" for="email">Email (optional)</label>
+      <input class="form-control" id="email" name="email" type="email" value="{{ values.email }}"></div>
+    <div class="mb-3"><label class="form-label" for="role">Role</label>
+      <select class="form-select" id="role" name="role">
+        {% for code, label in roles %}<option value="{{ code }}"{% if values.role == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="mb-3"><label class="form-label" for="reason">Reason (required for administrator accounts)</label>
+      <input class="form-control" id="reason" name="reason" value="{{ values.reason }}"></div>
+    <button class="btn btn-primary" type="submit">Create account</button>
+  </form>
+</div></div>
+{% endblock %}

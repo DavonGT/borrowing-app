@@ -1,0 +1,85 @@
+{% extends "administration/base.html" %}
+{% block title %}Manage {{ target.username }}{% endblock %}
+{% block content %}
+<h1 class="h4">{{ target.full_name }} <small class="text-muted">{{ target.username }}</small></h1>
+<p>Role: <strong>{{ target.role }}</strong> · Borrower type: {{ target.borrower_type }} · Status: {% if target.is_active %}Active{% else %}Deactivated{% endif %}</p>
+{% if reset_token_once %}
+<div class="alert alert-warning">
+  <p class="mb-1"><strong>Single-use reset token (shown once):</strong></p>
+  <pre class="mb-1" id="reset-token">{{ reset_token_once }}</pre>
+  <p class="mb-0 small">Expires at {{ reset_expires_at }}. Deliver over the department-approved channel; never place in a URL or QR code.</p>
+</div>
+{% endif %}
+{% if recovery_codes_once %}
+<div class="alert alert-warning">
+  <p class="mb-1"><strong>New recovery codes (shown once):</strong></p>
+  <ul class="mb-0 font-monospace">{% for code in recovery_codes_once %}<li>{{ code }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">Role</h2>
+  <form method="post" action="{% url 'administration:user_detail' target.id %}" class="row g-2">
+    {% csrf_token %}<input type="hidden" name="action" value="change_role">
+    <div class="col-auto"><select name="role" class="form-select">
+      {% for code, label in roles %}<option value="{{ code }}"{% if target.role == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+    <div class="col"><input name="reason" class="form-control" placeholder="Reason (required for ADMIN changes)"></div>
+    <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Change role</button></div>
+  </form>
+</div></div>
+
+{% if target.role == 'STAFF' %}
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">Staff permissions</h2>
+  <p>Active: {% for code in active_permissions %}<span class="badge text-bg-secondary">{{ code }}</span> {% empty %}<span class="text-muted">None</span>{% endfor %}</p>
+  <form method="post" action="{% url 'administration:user_detail' target.id %}" class="row g-2 mb-2">
+    {% csrf_token %}<input type="hidden" name="action" value="grant_permission">
+    <div class="col-auto"><select name="permission_code" class="form-select">
+      {% for code in staff_permissions %}<option value="{{ code }}">{{ code }}</option>{% endfor %}
+    </select></div>
+    <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Grant</button></div>
+  </form>
+  <form method="post" action="{% url 'administration:user_detail' target.id %}" class="row g-2">
+    {% csrf_token %}<input type="hidden" name="action" value="revoke_permission">
+    <div class="col-auto"><select name="permission_code" class="form-select">
+      {% for code in active_permissions %}<option value="{{ code }}">{{ code }}</option>{% endfor %}
+    </select></div>
+    <div class="col"><input name="reason" class="form-control" placeholder="Revocation reason" required></div>
+    <div class="col-auto"><button class="btn btn-outline-danger" type="submit">Revoke</button></div>
+  </form>
+</div></div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">Credential & account actions</h2>
+  <form method="post" action="{% url 'administration:user_detail' target.id %}" class="mb-2">
+    {% csrf_token %}<input type="hidden" name="action" value="initiate_reset">
+    <button class="btn btn-outline-primary" type="submit">Generate single-use password reset token</button>
+  </form>
+  <form method="post" action="{% url 'administration:user_detail' target.id %}" class="mb-2">
+    {% csrf_token %}<input type="hidden" name="action" value="unlock">
+    <button class="btn btn-outline-secondary" type="submit">Unlock login lockout</button>
+  </form>
+  {% if target.is_active %}
+  <form method="post" action="{% url 'administration:user_detail' target.id %}" class="row g-2 mb-2">
+    {% csrf_token %}<input type="hidden" name="action" value="deactivate">
+    <div class="col"><input name="reason" class="form-control" placeholder="Deactivation reason"></div>
+    <div class="col-auto"><button class="btn btn-danger" type="submit">Deactivate account</button></div>
+  </form>
+  {% endif %}
+  {% if target.role == 'ADMIN' %}
+  <form method="post" action="{% url 'administration:user_detail' target.id %}" class="row g-2 mb-2">
+    {% csrf_token %}<input type="hidden" name="action" value="reset_mfa">
+    <div class="col"><input name="reason" class="form-control" placeholder="MFA reset reason (another administrator required)" required></div>
+    <div class="col-auto"><button class="btn btn-outline-danger" type="submit">Reset MFA enrollment</button></div>
+  </form>
+  {% endif %}
+  <form method="post" action="{% url 'administration:user_detail' target.id %}" class="row g-2">
+    {% csrf_token %}<input type="hidden" name="action" value="regenerate_recovery">
+    <div class="col"><input name="reason" class="form-control" placeholder="Recovery-code regeneration reason"></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Regenerate recovery codes</button></div>
+  </form>
+</div></div>
+<a href="{% url 'administration:user_list' %}">Back to users</a>
+{% endblock %}

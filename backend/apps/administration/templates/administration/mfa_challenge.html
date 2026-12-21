@@ -1,0 +1,21 @@
+{% extends "administration/base.html" %}
+{% block title %}MFA verification{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h1 class="h4 mb-3">Multi-factor verification</h1>
+        <form method="post" action="{% url 'administration:mfa_challenge' %}" autocomplete="off">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="code" class="form-label">Authenticator or recovery code</label>
+            <input id="code" name="code" class="form-control" maxlength="32" required autofocus>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Verify</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

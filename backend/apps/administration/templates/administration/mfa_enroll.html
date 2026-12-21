@@ -1,0 +1,21 @@
+{% extends "administration/base.html" %}
+{% block title %}Enroll authenticator{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h4">Set up multi-factor authentication</h1>
+    <p>Add this secret to your TOTP authenticator app, then enter the current 6-digit code.</p>
+    <p class="mb-1"><strong>Secret (shown only during enrollment):</strong></p>
+    <pre class="bg-light border rounded p-3" id="mfa-secret">{{ secret }}</pre>
+    <p class="small text-muted">Authenticator URI: <code>{{ provisioning_uri }}</code></p>
+    <form method="post" action="{% url 'administration:mfa_enroll' %}" autocomplete="off">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="code" class="form-label">Verification code</label>
+        <input id="code" name="code" class="form-control" inputmode="numeric" maxlength="12" required autofocus>
+      </div>
+      <button type="submit" class="btn btn-primary">Verify and enroll</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

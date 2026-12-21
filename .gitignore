@@ -1,0 +1,29 @@
+# Python / Django
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+backend/staticfiles/
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+*.iml
+*.apk
+*.aab
+
+# OS / editor
+.DS_Store
+*.swp

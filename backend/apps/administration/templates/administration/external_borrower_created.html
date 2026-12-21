@@ -1,0 +1,10 @@
+{% extends "administration/base.html" %}
+{% block title %}External borrower created{% endblock %}
+{% block content %}
+<div class="card shadow-sm"><div class="card-body">
+  <h1 class="h4">External borrower created</h1>
+  <p>Account <strong>{{ created_account.username }}</strong> was created with role {{ created_account.role }} and no operational permissions.</p>
+  <p class="text-muted">An administrator must initiate a password reset before the borrower can sign in.</p>
+  <a class="btn btn-primary" href="{% url 'administration:index' %}">Return to dashboard</a>
+</div></div>
+{% endblock %}

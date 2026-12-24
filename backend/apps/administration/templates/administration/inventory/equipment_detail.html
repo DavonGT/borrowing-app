@@ -1,0 +1,159 @@
+{% extends "administration/base.html" %}
+{% block title %}{{ equipment.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3 gap-3">
+  <div>
+    <h1 class="h4 mb-1">{{ equipment.name }}</h1>
+    <p class="mb-0">
+      Asset code: <code>{{ active_asset.value|default:"—" }}</code>
+      · State: <strong>{{ equipment.state }}</strong>
+      {% if equipment.category.is_active %}{% else %}<span class="badge text-bg-secondary">Inactive category</span>{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if active_qr and active_asset and equipment.state != 'ARCHIVED' %}
+    <a class="btn btn-outline-primary" href="{% url 'administration:equipment_label' equipment.id %}">Download label PDF</a>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'administration:equipment_list' %}">Back to inventory</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5">Descriptive details</h2>
+      <form method="post" action="{% url 'administration:equipment_detail' equipment.id %}" autocomplete="off">
+        {% csrf_token %}<input type="hidden" name="action" value="update">
+        <div class="mb-3">
+          <label class="form-label" for="name">Name</label>
+          <input class="form-control" id="name" name="name" maxlength="200" value="{{ equipment.name }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="description">Description (optional)</label>
+          <textarea class="form-control" id="description" name="description" rows="2">{{ equipment.description|default:"" }}</textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="category">Category</label>
+          <select class="form-select" id="category" name="category" required>
+            {% for category in categories %}
+            <option value="{{ category.id }}"{% if equipment.category_id == category.id %} selected{% endif %}>{{ category.name }}{% if not category.is_active %} (inactive){% endif %}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Inactive categories remain selectable only for an item already in that category.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="notes">Condition notes</label>
+          <textarea class="form-control" id="notes" name="notes" rows="2">{{ equipment.notes|default:"" }}</textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Save descriptive changes</button>
+        <p class="form-text mt-2 mb-0">Editing descriptive fields never changes identifiers, state, or history.</p>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h5">Active identity</h2>
+      <p class="mb-1">QR payload: <code class="text-break">{% if active_qr %}BORROW:ITEM:{{ active_qr.value }}{% else %}—{% endif %}</code></p>
+      <p class="mb-1">Asset code: <code>{{ active_asset.value|default:"—" }}</code></p>
+      <p class="small text-muted mb-0">Initial condition: {{ equipment.initial_condition_code }} · Registered {{ equipment.registered_at|date:"Y-m-d H:i" }} UTC</p>
+      {% if equipment.state == 'ARCHIVED' %}
+      <hr>
+      <p class="mb-1"><strong>Archived</strong> {{ equipment.archived_at|date:"Y-m-d H:i" }} UTC</p>
+      <p class="mb-0 small">Reason: {{ equipment.archive_reason }}</p>
+      {% endif %}
+    </div></div>
+
+    {% if equipment.state != 'ARCHIVED' %}
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h5">Replace identifiers</h2>
+      <p class="small text-muted">Retires the current QR identifier and asset code permanently and issues new ones. The old label stops resolving immediately; print and attach the new label after replacing.</p>
+      {% if active_qr and active_asset %}
+      <form method="post" action="{% url 'administration:equipment_detail' equipment.id %}" autocomplete="off">
+        {% csrf_token %}<input type="hidden" name="action" value="replace_identifiers">
+        <input type="hidden" name="expected_qr_value" value="{{ active_qr.value }}">
+        <input type="hidden" name="expected_asset_code" value="{{ active_asset.value }}">
+        <div class="mb-2">
+          <label class="form-label" for="replace_reason">Reason (required)</label>
+          <textarea class="form-control" id="replace_reason" name="reason" rows="2" required></textarea>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="confirm_replace" name="confirm_replace" value="1" required>
+          <label class="form-check-label" for="confirm_replace">I confirm replacement is required and the old label will be destroyed.</label>
+        </div>
+        <button class="btn btn-outline-danger" type="submit">Replace identifiers</button>
+      </form>
+      {% else %}
+      <p class="text-danger small mb-0">No active identifier pair is available; replacement cannot proceed.</p>
+      {% endif %}
+    </div></div>
+
+    <div class="card"><div class="card-body">
+      <h2 class="h5">Archive equipment</h2>
+      <p class="small text-muted">Archiving is permanent and only possible when the item has no active loan or reservation. Archived items cannot be borrowed and cannot receive labels.</p>
+      {% if equipment.state == 'AVAILABLE' or equipment.state == 'UNDER_MAINTENANCE' or equipment.state == 'DAMAGED' or equipment.state == 'LOST' %}
+      <form method="post" action="{% url 'administration:equipment_detail' equipment.id %}" autocomplete="off">
+        {% csrf_token %}<input type="hidden" name="action" value="archive">
+        <div class="mb-2">
+          <label class="form-label" for="archive_reason">Archive reason (required)</label>
+          <textarea class="form-control" id="archive_reason" name="reason" rows="2" required></textarea>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="confirm_archive" name="confirm_archive" value="1" required>
+          <label class="form-check-label" for="confirm_archive">I confirm this equipment should be archived.</label>
+        </div>
+        <button class="btn btn-danger" type="submit">Archive equipment</button>
+      </form>
+      {% else %}
+      <p class="small text-danger mb-0">This item cannot be archived while it is {{ equipment.state }}.</p>
+      {% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">Identifier history</h2>
+  <div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Type</th><th>Value</th><th>Status</th><th>Issued</th><th>Retired</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for identifier in identifiers %}
+      <tr>
+        <td>{{ identifier.identifier_type }}</td>
+        <td><code class="text-break">{{ identifier.value }}</code></td>
+        <td>{{ identifier.status }}</td>
+        <td>{{ identifier.issued_at|date:"Y-m-d H:i" }} by {{ identifier.issued_by.username }}</td>
+        <td>{% if identifier.retired_at %}{{ identifier.retired_at|date:"Y-m-d H:i" }} by {{ identifier.retired_by.username }}{% else %}—{% endif %}</td>
+        <td>{{ identifier.retirement_reason|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-muted">No identifiers issued.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h2 class="h5">State transition history</h2>
+  <div class="table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Occurred</th><th>From</th><th>To</th><th>Source</th><th>Actor</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for transition in transitions %}
+      <tr>
+        <td>{{ transition.occurred_at|date:"Y-m-d H:i:s" }} UTC</td>
+        <td>{{ transition.from_state|default:"—" }}</td>
+        <td>{{ transition.to_state }}</td>
+        <td>{{ transition.source_type }}</td>
+        <td>{% if transition.actor %}{{ transition.actor.username }}{% else %}SYSTEM{% endif %}</td>
+        <td>{{ transition.reason|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-muted">No transitions recorded.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div></div>
+{% endblock %}

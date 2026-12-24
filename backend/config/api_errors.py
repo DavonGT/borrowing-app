@@ -53,7 +53,7 @@ def error_response(request, code, message, status_code, details=None, headers=No
     return response
 
 
-def _field_details(data):
+def field_details(data):
     details = []
     if isinstance(data, dict):
         for field, messages in data.items():
@@ -133,14 +133,14 @@ def api_exception_handler(exc, context):
         code, message, details = "METHOD_NOT_ALLOWED", "Method is not allowed for this endpoint.", []
     elif isinstance(exc, exceptions.ValidationError):
         code, message = "VALIDATION_ERROR", "Request validation failed."
-        details = _field_details(exc.detail)
+        details = field_details(exc.detail)
         if isinstance(exc.detail, dict) and "code" in exc.detail and "message" in exc.detail:
             code = str(exc.detail["code"])
             message = str(exc.detail["message"])
             details = exc.detail.get("details", [])
     else:
         code, message = "VALIDATION_ERROR", "Request could not be processed."
-        details = _field_details(getattr(exc, "detail", []))
+        details = field_details(getattr(exc, "detail", []))
 
     payload = error_payload(code, message, details, request_id_for(request))
     response.data = payload

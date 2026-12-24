@@ -1,0 +1,42 @@
+{% extends "administration/base.html" %}
+{% block title %}Borrowing requests{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Borrowing requests</h1>
+  <form method="get" class="d-flex gap-2">
+    <select name="status" class="form-select form-select-sm">
+      <option value="">All statuses</option>
+      {% for status in statuses %}
+      <option value="{{ status }}"{% if status == status_filter %} selected{% endif %}>{{ status }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Filter</button>
+  </form>
+</div>
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-striped align-middle mb-0">
+      <thead>
+        <tr>
+          <th>ID</th><th>Requester</th><th>Status</th><th>Submitted</th><th>Items</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in requests %}
+        <tr>
+          <td>{{ item.id }}</td>
+          <td>{{ item.requester.full_name }} ({{ item.requester.username }})</td>
+          <td><span class="badge bg-secondary">{{ item.status }}</span></td>
+          <td>{{ item.submitted_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ item.lines.count }}</td>
+          <td><a class="btn btn-sm btn-primary"
+                 href="{% url 'administration:borrowing_request_detail' item.id %}">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-muted">No borrowing requests found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -146,6 +146,7 @@ class IdempotencyServiceTests(TestCase):
         with self.assertRaises(ApiError) as replay:
             execute_idempotent(self.actor, KEY, "op", {}, {"a": 1}, failing)
         self.assertEqual(replay.exception.status_code, 503)
+        self.assertEqual(replay.exception.headers.get("Retry-After"), "1")
         self.assertEqual(len(calls), 1)
 
     def test_unexpected_exception_is_stored_as_500_and_replayed(self):

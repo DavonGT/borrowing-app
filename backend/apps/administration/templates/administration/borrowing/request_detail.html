@@ -1,0 +1,140 @@
+{% extends "administration/base.html" %}
+{% block title %}Borrowing request #{{ borrowing_request.id }}{% endblock %}
+{% block content %}
+<a href="{% url 'administration:borrowing_request_list' %}" class="btn btn-sm btn-outline-secondary mb-3">Back to queue</a>
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h1 class="h4">Request #{{ borrowing_request.id }}
+      <span class="badge bg-secondary">{{ borrowing_request.status }}</span></h1>
+    <p class="mb-1"><strong>Requester:</strong> {{ borrowing_request.requester.full_name }}
+      ({{ borrowing_request.requester.username }}, {{ borrowing_request.requester.role }})</p>
+    <p class="mb-1"><strong>Submitted:</strong> {{ borrowing_request.submitted_at|date:"Y-m-d H:i:s" }}</p>
+    {% if borrowing_request.decided_by %}
+    <p class="mb-1"><strong>Decided by:</strong> {{ borrowing_request.decided_by.full_name }}
+      at {{ borrowing_request.decided_at|date:"Y-m-d H:i:s" }}</p>
+    {% endif %}
+    {% if borrowing_request.decision_note %}
+    <p class="mb-1"><strong>Decision note:</strong> {{ borrowing_request.decision_note }}</p>
+    {% endif %}
+    {% if borrowing_request.cancelled_by %}
+    <p class="mb-1"><strong>Cancelled by:</strong> {{ borrowing_request.cancelled_by.full_name }}
+      at {{ borrowing_request.cancelled_at|date:"Y-m-d H:i:s" }}</p>
+    <p class="mb-1"><strong>Cancellation reason:</strong> {{ borrowing_request.cancellation_reason }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h2 class="h5">Lines</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Line</th><th>Item</th><th>Status</th><th>Reserved</th><th>Reserved until</th>
+            <th>Picked up</th><th>Due</th><th>Released by</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in lines %}
+          <tr>
+            <td>{{ line.id }}</td>
+            <td>{{ line.equipment.name }} ({{ line.equipment.id }})</td>
+            <td><span class="badge bg-secondary">{{ line.status }}</span></td>
+            <td>{{ line.reserved_at|date:"Y-m-d H:i"|default:"—" }}</td>
+            <td>{{ line.reserved_until|date:"Y-m-d H:i:s"|default:"—" }}</td>
+            <td>{{ line.picked_up_at|date:"Y-m-d H:i:s"|default:"—" }}</td>
+            <td>{{ line.due_at|date:"Y-m-d H:i:s"|default:"—" }}</td>
+            <td>{{ line.released_by.full_name|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if borrowing_request.status == "PENDING" %}
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h2 class="h5">Decision</h2>
+    <form method="post" class="mb-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="approve">
+      <label class="form-label" for="approve-note">Approval note (optional)</label>
+      <textarea class="form-control mb-2" id="approve-note" name="note" maxlength="1000"></textarea>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="confirm_approve" name="confirm_approve" value="1">
+        <label class="form-check-label" for="confirm_approve">I verified all items are available and approve this reservation.</label>
+      </div>
+      <button class="btn btn-success" type="submit">Approve and reserve</button>
+    </form>
+    <hr>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reject">
+      <label class="form-label" for="reject-reason">Rejection reason</label>
+      <textarea class="form-control mb-2" id="reject-reason" name="reason" maxlength="1000" required></textarea>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="confirm_reject" name="confirm_reject" value="1">
+        <label class="form-check-label" for="confirm_reject">Confirm rejection.</label>
+      </div>
+      <button class="btn btn-outline-danger" type="submit">Reject request</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if borrowing_request.status == "APPROVED" %}
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h2 class="h5">Pickup</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="pickup">
+      {% for line in lines %}
+      <div class="mb-2">
+        <label class="form-label" for="due_{{ line.id }}">
+          Due date for {{ line.equipment.name }} (line #{{ line.id }})
+        </label>
+        <input class="form-control" id="due_{{ line.id }}" name="due_at_{{ line.id }}"
+               value="{{ default_due }}" placeholder="YYYY-MM-DDTHH:MM" required>
+        <div class="form-text">Must be after pickup and no more than 14 days later (server local time).</div>
+      </div>
+      {% endfor %}
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="identity_confirmed" name="identity_confirmed" value="1">
+        <label class="form-check-label" for="identity_confirmed">Identity verified against the account (DEC-2).</label>
+      </div>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="physical_items_confirmed" name="physical_items_confirmed" value="1">
+        <label class="form-check-label" for="physical_items_confirmed">Physical items match the transaction lines.</label>
+      </div>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="confirm_pickup" name="confirm_pickup" value="1">
+        <label class="form-check-label" for="confirm_pickup">Confirm handover and record pickup.</label>
+      </div>
+      <label class="form-label" for="pickup-note">Note (optional)</label>
+      <textarea class="form-control mb-2" id="pickup-note" name="note" maxlength="500"></textarea>
+      <button class="btn btn-primary" type="submit">Record pickup</button>
+    </form>
+  </div>
+</div>
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h2 class="h5">Cancel reservation</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="cancel_reservation">
+      <label class="form-label" for="cancel-reservation-reason">Cancellation reason</label>
+      <textarea class="form-control mb-2" id="cancel-reservation-reason" name="reason" maxlength="1000" required></textarea>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="confirm_cancel_reservation" name="confirm_cancel_reservation" value="1">
+        <label class="form-check-label" for="confirm_cancel_reservation">Confirm releasing these reserved items.</label>
+      </div>
+      <button class="btn btn-outline-danger" type="submit">Cancel reservation</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

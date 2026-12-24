@@ -1,0 +1,81 @@
+{% extends "administration/base.html" %}
+{% block title %}Overdue overrides{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Overdue overrides</h1>
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h2 class="h5">Grant override</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="grant">
+      <div class="mb-2">
+        <label class="form-label" for="borrower_id">Borrower</label>
+        <select class="form-select" id="borrower_id" name="borrower_id" required>
+          {% for account in accounts %}
+          <option value="{{ account.id }}">{{ account.full_name }} ({{ account.username }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-2">
+        <label class="form-label" for="grant-reason">Reason (required)</label>
+        <textarea class="form-control" id="grant-reason" name="reason" maxlength="1000" required></textarea>
+      </div>
+      <div class="mb-2">
+        <label class="form-label" for="expires_at">Expires at (optional ISO 8601; blank = until revoked)</label>
+        <input class="form-control" id="expires_at" name="expires_at"
+               placeholder="2026-12-31T23:59:59Z">
+      </div>
+      <button class="btn btn-primary" type="submit">Grant override</button>
+    </form>
+  </div>
+</div>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h2 class="h5">Overrides</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>ID</th><th>Borrower</th><th>Granted by</th><th>Reason</th>
+            <th>Granted</th><th>Expires</th><th>Revoked</th><th>Active</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for override in overrides %}
+          <tr>
+            <td>{{ override.id }}</td>
+            <td>{{ override.borrower.full_name }} ({{ override.borrower.username }})</td>
+            <td>{{ override.granted_by.full_name }}</td>
+            <td>{{ override.reason }}</td>
+            <td>{{ override.granted_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ override.expires_at|date:"Y-m-d H:i"|default:"—" }}</td>
+            <td>
+              {% if override.revoked_at %}
+              {{ override.revoked_at|date:"Y-m-d H:i" }} by {{ override.revoked_by.full_name }}
+              <br><small>{{ override.revoke_reason }}</small>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if override.revoked_at %}NO{% elif override.expires_at and override.expires_at <= now %}NO{% else %}YES{% endif %}
+            </td>
+            <td>
+              {% if not override.revoked_at %}
+              <form method="post" class="d-flex gap-1">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="revoke">
+                <input type="hidden" name="override_id" value="{{ override.id }}">
+                <input class="form-control form-control-sm" name="reason" placeholder="Revocation reason" required>
+                <button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="9" class="text-muted">No overdue overrides recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

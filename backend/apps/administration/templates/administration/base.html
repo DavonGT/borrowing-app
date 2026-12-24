@@ -14,8 +14,16 @@
       <div class="d-flex align-items-center gap-3">
         <span class="navbar-text text-light">{{ web_account.full_name }} ({{ web_account.role }})</span>
         {% if web_account.role == 'ADMIN' %}
+        <a class="nav-link text-light" href="{% url 'administration:equipment_list' %}">Inventory</a>
+        <a class="nav-link text-light" href="{% url 'administration:category_list' %}">Categories</a>
         <a class="nav-link text-light" href="{% url 'administration:user_list' %}">Users</a>
         <a class="nav-link text-light" href="{% url 'administration:user_new' %}">New user</a>
+        {% endif %}
+        {% if web_account.role == 'ADMIN' or web_account.role == 'STAFF' %}
+        <a class="nav-link text-light" href="{% url 'administration:borrowing_request_list' %}">Borrowing</a>
+        {% endif %}
+        {% if web_account.role == 'ADMIN' %}
+        <a class="nav-link text-light" href="{% url 'administration:overdue_override_list' %}">Overrides</a>
         {% endif %}
         {% if web_account.role == 'ADMIN' or web_account.role == 'STAFF' %}
         <a class="nav-link text-light" href="{% url 'administration:external_borrower_new' %}">New external borrower</a>
@@ -29,6 +37,9 @@
     </div>
   </nav>
   <main class="container py-4">
+    {% if messages %}{% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="alert">{{ message }}</div>
+    {% endfor %}{% endif %}
     {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
     {% block content %}{% endblock %}
   </main>

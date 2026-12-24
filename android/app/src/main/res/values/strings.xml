@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Department Equipment Borrowing</string>
-    <string name="scaffold_title">Borrowing Management</string>
-    <string name="scaffold_message">Application scaffold. No borrowing workflow is implemented yet.</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_subtitle">Use your department account to continue.</string>
+    <string name="login_username_hint">Username</string>
+    <string name="login_password_hint">Password</string>
+    <string name="login_action">Sign in</string>
+    <string name="login_loading">Signing in\u2026</string>
+    <string name="login_restoring">Checking saved sign-in\u2026</string>
+    <string name="retry_action">Retry</string>
+    <string name="home_title">Borrowing Management</string>
+    <string name="home_placeholder">Signed in. Equipment and borrowing screens are added in later milestones.</string>
+    <string name="account_role_label">Role: %1$s</string>
+    <string name="account_permissions_label">Permissions: %1$s</string>
+    <string name="account_permissions_none">None</string>
+    <string name="sign_out_action">Sign out</string>
+    <string name="sign_out_confirm_title">Sign out?</string>
+    <string name="sign_out_confirm_message">Any unsent local actions will be discarded. If the server cannot be reached, this device signs out immediately and the server session remains active until it expires.</string>
+    <string name="sign_out_confirm_action">Sign out</string>
+    <string name="cancel_action">Cancel</string>
+    <string name="configuration_error">The app is not configured with an API server address. Contact the department administrator.</string>
+    <string name="signed_out_loading">Signing out\u2026</string>
 </resources>

@@ -6,11 +6,16 @@
     <h1 class="h3">Administration dashboard</h1>
     {% if web_account.role == 'ADMIN' %}
     <p>Signed in as administrator with MFA verified.</p>
-    <a class="btn btn-primary" href="{% url 'administration:user_list' %}">Manage users</a>
-    <a class="btn btn-outline-primary" href="{% url 'administration:external_borrower_new' %}">Create external borrower</a>
+    <a class="btn btn-primary" href="{% url 'administration:equipment_list' %}">Manage inventory</a>
+    <a class="btn btn-outline-primary" href="{% url 'administration:category_list' %}">Manage categories</a>
+    <a class="btn btn-outline-primary" href="{% url 'administration:user_list' %}">Manage users</a>
+    <a class="btn btn-outline-secondary" href="{% url 'administration:external_borrower_new' %}">Create external borrower</a>
+    <a class="btn btn-outline-primary" href="{% url 'administration:borrowing_request_list' %}">Borrowing requests</a>
+    <a class="btn btn-outline-primary" href="{% url 'administration:overdue_override_list' %}">Overdue overrides</a>
     {% else %}
     <p>Signed in as department staff.</p>
     <a class="btn btn-primary" href="{% url 'administration:external_borrower_new' %}">Create external borrower</a>
+    <a class="btn btn-outline-primary" href="{% url 'administration:borrowing_request_list' %}">Borrowing requests</a>
     {% endif %}
   </div>
 </div>

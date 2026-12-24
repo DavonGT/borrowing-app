@@ -1,0 +1,37 @@
+{% extends "administration/base.html" %}
+{% block title %}Manage {{ category.name }}{% endblock %}
+{% block content %}
+<h1 class="h4">{{ category.name }}
+  {% if category.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+</h1>
+<p class="text-muted">Used by {{ equipment_count }} equipment record{{ equipment_count|pluralize }}. Categories cannot be deleted; deactivation keeps historical assignments and prevents new assignments.</p>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">Edit details</h2>
+  <form method="post" action="{% url 'administration:category_detail' category.id %}" autocomplete="off">
+    {% csrf_token %}<input type="hidden" name="action" value="update">
+    <div class="mb-3">
+      <label class="form-label" for="name">Name</label>
+      <input class="form-control" id="name" name="name" maxlength="100" value="{{ category.name }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="description">Description (optional)</label>
+      <textarea class="form-control" id="description" name="description" rows="3">{{ category.description|default:"" }}</textarea>
+    </div>
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+</div></div>
+
+{% if category.is_active %}
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h5">Deactivate category</h2>
+  <p class="small text-muted">Deactivated categories remain on existing equipment and in history but cannot be assigned to new equipment or category changes.</p>
+  <form method="post" action="{% url 'administration:category_detail' category.id %}" class="row g-2">
+    {% csrf_token %}<input type="hidden" name="action" value="deactivate">
+    <div class="col"><input class="form-control" name="reason" placeholder="Reason (optional)" aria-label="Deactivation reason"></div>
+    <div class="col-auto"><button class="btn btn-outline-danger" type="submit">Deactivate category</button></div>
+  </form>
+</div></div>
+{% endif %}
+<a href="{% url 'administration:category_list' %}">Back to categories</a>
+{% endblock %}

@@ -64,12 +64,15 @@ def _error_body(code, message, details=None, request_id=None):
 
 def _stored_error(body, status_code):
     err = (body or {}).get("error", {}) if isinstance(body, dict) else {}
+    headers = {"Idempotent-Replay": "true"}
+    if status_code == 503:
+        headers["Retry-After"] = "1"
     return ApiError(
         code=err.get("code", "ERROR"),
         message=err.get("message", "Request failed."),
         details=err.get("details", []),
         status_code=status_code,
-        headers={"Idempotent-Replay": "true"},
+        headers=headers,
     )
 
 

@@ -1,0 +1,43 @@
+{% extends "administration/base.html" %}
+{% block title %}Register equipment{% endblock %}
+{% block content %}
+<div class="card shadow-sm"><div class="card-body">
+  <h1 class="h4 mb-3">Register equipment</h1>
+  <p class="small text-muted">The server issues a unique QR identifier and asset code. Items in <code>GOOD</code> condition start <code>AVAILABLE</code>; any other condition requires notes and starts <code>UNDER_MAINTENANCE</code>.</p>
+  <form method="post" action="{% url 'administration:equipment_new' %}" autocomplete="off">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="name">Name</label>
+      <input class="form-control" id="name" name="name" maxlength="200" value="{{ values.name }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="description">Description (optional)</label>
+      <textarea class="form-control" id="description" name="description" rows="3">{{ values.description }}</textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="category">Category</label>
+      <select class="form-select" id="category" name="category" required>
+        <option value="">Select a category</option>
+        {% for category in categories %}
+        <option value="{{ category.id }}"{% if values.category == category.id|stringformat:"s" %} selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+      {% if not categories %}<p class="form-text text-danger">No active categories exist. Create or reactivate one before registering equipment.</p>{% endif %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="initial_condition_code">Initial condition</label>
+      <select class="form-select" id="initial_condition_code" name="initial_condition_code" required>
+        {% for code in condition_codes %}
+        <option value="{{ code }}"{% if values.initial_condition_code == code %} selected{% endif %}>{{ code }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="notes">Condition notes (required for non-good condition)</label>
+      <textarea class="form-control" id="notes" name="notes" rows="3">{{ values.notes }}</textarea>
+    </div>
+    <button class="btn btn-primary" type="submit">Register equipment</button>
+    <a class="btn btn-outline-secondary" href="{% url 'administration:equipment_list' %}">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

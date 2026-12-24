@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from apps.accounts.constants import ROLE_ADMIN, ROLE_STAFF
 from apps.accounts.models import Account, MfaCredential
+from apps.audit.models import AuditEvent
 
 
 class AdministrationScaffoldTests(TestCase):
@@ -44,3 +45,21 @@ class AdministrationScaffoldTests(TestCase):
     def test_bootstrap_assets_are_present_in_staticfiles(self):
         self.assertIsNotNone(finders.find("administration/vendor/bootstrap/bootstrap.min.css"))
         self.assertIsNotNone(finders.find("administration/vendor/bootstrap/bootstrap.bundle.min.js"))
+
+    def test_logout_ends_web_session_clears_session_and_audits(self):
+        self._admin_client()
+        response = self.client.post(reverse("administration:logout"))
+        self.assertRedirects(response, reverse("administration:login"),
+                             fetch_redirect_response=False)
+        self.assertNotIn("web_account_id", self.client.session)
+        self.assertNotIn("web_mfa_verified", self.client.session)
+
+        protected = self.client.get(reverse("administration:index"))
+        self.assertEqual(protected.status_code, 302)
+        self.assertIn(reverse("administration:login"), protected["Location"])
+
+        event = AuditEvent.objects.get(action="LOGOUT")
+        self.assertEqual(event.actor_id, self.admin.id)
+        self.assertEqual(event.target_id, self.admin.id)
+        self.assertEqual(event.result, "SUCCESS")
+        self.assertEqual(event.reason, "WEB_LOGOUT")

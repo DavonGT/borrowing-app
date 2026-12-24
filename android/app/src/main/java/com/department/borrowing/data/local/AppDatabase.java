@@ -31,4 +31,9 @@ public abstract class AppDatabase extends RoomDatabase {
         }
         return instance;
     }
+
+    /** Removes all user-scoped cached and queued rows; must be called off the main thread. */
+    public void clearUserScopedData() {
+        clearAllTables();
+    }
 }

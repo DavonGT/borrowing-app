@@ -1,0 +1,70 @@
+{% extends "administration/base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Inventory</h1>
+  <a class="btn btn-primary" href="{% url 'administration:equipment_new' %}">Register equipment</a>
+</div>
+
+<form method="get" action="{% url 'administration:equipment_list' %}" class="row g-2 mb-3">
+  <div class="col-md-3"><input class="form-control" name="search" value="{{ filters.search }}" placeholder="Search name or asset code" maxlength="100" aria-label="Search"></div>
+  <div class="col-md-3">
+    <select class="form-select" name="category" aria-label="Category">
+      <option value="">All categories</option>
+      {% for category in categories %}
+      <option value="{{ category.id }}"{% if filters.category == category.id|stringformat:"s" %} selected{% endif %}>{{ category.name }}{% if not category.is_active %} (inactive){% endif %}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select class="form-select" name="state" aria-label="State">
+      <option value="">All states</option>
+      {% for state in states %}
+      <option value="{{ state }}"{% if filters.state == state %} selected{% endif %}>{{ state }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 form-check d-flex align-items-center">
+    <input class="form-check-input me-2" type="checkbox" id="include_archived" name="include_archived" value="1"{% if filters.include_archived %} checked{% endif %}>
+    <label class="form-check-label" for="include_archived">Include archived</label>
+  </div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100" type="submit">Filter</button></div>
+</form>
+
+<form method="post" action="{% url 'administration:equipment_labels_batch' %}">
+  {% csrf_token %}
+  <div class="table-responsive">
+  <table class="table table-striped bg-white align-middle">
+    <thead><tr><th></th><th>Asset code</th><th>Name</th><th>Category</th><th>State</th><th>Registered</th><th></th></tr></thead>
+    <tbody>
+      {% for item in equipment_rows %}
+      <tr>
+        <td>{% if item.state != 'ARCHIVED' %}<input class="form-check-input" type="checkbox" name="equipment_id" value="{{ item.id }}" aria-label="Select {{ item.active_asset_code|default:item.name }} for labels">{% endif %}</td>
+        <td><code>{{ item.active_asset_code|default:"—" }}</code></td>
+        <td>{{ item.name }}</td>
+        <td>{{ item.category.name }}</td>
+        <td>{{ item.state }}</td>
+        <td>{{ item.registered_at|date:"Y-m-d" }}</td>
+        <td><a href="{% url 'administration:equipment_detail' item.id %}">Manage</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-muted">No equipment matches the filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <button class="btn btn-outline-secondary mb-3" type="submit">Download selected labels (PDF)</button>
+</form>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav aria-label="Inventory pages">
+  <ul class="pagination">
+    <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}"><a class="page-link" href="?page=1">First</a></li>
+    <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}"><a class="page-link" href="?page={{ page_obj.previous_page_number|default:1 }}">Previous</a></li>
+    <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}"><a class="page-link" href="?page={{ page_obj.next_page_number|default:page_obj.paginator.num_pages }}">Next</a></li>
+    <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Last</a></li>
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}
